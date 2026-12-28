@@ -1,0 +1,9 @@
+name = "sawahsiaga-api"
+main = "worker.js"
+compatibility_date = "2026-01-01"
+
+# Ganti ID ini setelah menjalankan:
+# npx wrangler kv namespace create SAWAHSIAGA_KV
+[[kv_namespaces]]
+binding = "SAWAHSIAGA_KV"
+id = "GANTI_DENGAN_KV_NAMESPACE_ID"

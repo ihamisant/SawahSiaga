@@ -1,0 +1,717 @@
+<!DOCTYPE html>
+<html lang="id" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SawahSiaga — Pantau air sawah, tenang setiap hari</title>
+  <meta name="description" content="Sistem Pemantauan Sawah &amp; Pengusir Hama IoT berbasis ESP32-S3 N16R8: ketinggian air, kelembapan udara, kelembapan tanah, dan hama." />
+  <meta name="theme-color" content="#1f9d55" />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%231f9d55'/%3E%3Cpath d='M32 14v36M32 24l-9-6M32 32l9-6M32 39l-8-5' stroke='%23d9f99d' stroke-width='4' stroke-linecap='round' fill='none'/%3E%3C/svg%3E" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="assets/css/styles.css" />
+</head>
+<body>
+  <!-- TOP HEADER BAR (Selalu hijau solid sesuai referensi) -->
+  <header class="topbar">
+    <div class="topbar-left">
+      <button class="menu-toggle" id="btnMobileMenu" aria-label="Buka menu" style="display:none">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+      </button>
+      <div class="brand-row">
+        <span class="paddy-icon" aria-hidden="true">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 21V5"/>
+            <path d="M12 9c-2.5 0-4.5-1.5-4.5-3.5 2 0 4.5 1 4.5 3.5Z"/>
+            <path d="M12 13c2.5 0 4.5-1.5 4.5-3.5-2 0-4.5 1-4.5 3.5Z"/>
+            <path d="M12 17c-2.5 0-4.5-1.5-4.5-3.5 2 0 4.5 1 4.5 3.5Z"/>
+          </svg>
+        </span>
+        <div>
+          <div class="topbar-title">SawahSiaga</div>
+          <div class="topbar-sub" id="topbarSub">Masuk</div>
+        </div>
+      </div>
+    </div>
+    <div class="topbar-right">
+      <button class="icon-topbar" id="btnNotifBell" type="button" style="display:none" title="Peringatan &amp; Notifikasi" aria-label="Peringatan">
+        🔔
+        <span class="bell-badge" id="headerAlertBadge" style="display:none">0</span>
+      </button>
+      <button class="user-topbar" id="btnHeaderProfile" type="button" style="display:none" title="Profil Saya">
+        <span class="user-dot" id="headerAvatar">A</span>
+        <span class="user-name-label" id="headerUserName">Akun</span>
+      </button>
+      <button class="btn-topbar" id="btnThemeToggle" type="button" title="Ganti tema terang/gelap">☀️ Terang</button>
+      <button class="btn-topbar" id="btnLogout" style="display:none">Keluar</button>
+    </div>
+  </header>
+
+  <!-- =================== AUTH SCREEN (MASUK / DAFTAR) =================== -->
+  <div class="auth-screen" id="authScreen">
+    <div class="auth-box">
+      <div class="auth-hero">
+        <div class="auth-logo-box" aria-hidden="true">
+          <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 21V5"/>
+            <path d="M12 9c-2.5 0-4.5-1.5-4.5-3.5 2 0 4.5 1 4.5 3.5Z"/>
+            <path d="M12 13c2.5 0 4.5-1.5 4.5-3.5-2 0-4.5 1-4.5 3.5Z"/>
+            <path d="M12 17c-2.5 0-4.5-1.5-4.5-3.5 2 0 4.5 1 4.5 3.5Z"/>
+          </svg>
+        </div>
+        <h1>SawahSiaga</h1>
+        <p>Pantau air sawah, tenang setiap hari.</p>
+      </div>
+
+      <div class="auth-tabs" role="tablist">
+        <button type="button" class="auth-tab active" data-auth-tab="login">Masuk</button>
+        <button type="button" class="auth-tab" data-auth-tab="register">Daftar</button>
+      </div>
+
+      <!-- FORM MASUK -->
+      <form id="loginForm" class="auth-form">
+        <div class="field">
+          <label for="loginEmail">Email atau Username</label>
+          <input id="loginEmail" class="input" type="text" placeholder="nama@email.com atau admin" required autocomplete="username" />
+        </div>
+        <div class="field">
+          <label for="loginPass">Kata sandi</label>
+          <div class="pass-wrap">
+            <input id="loginPass" class="input" type="password" placeholder="Masukkan kata sandi" required autocomplete="current-password" />
+            <button type="button" class="eye-btn" data-toggle-pass="loginPass" aria-label="Tampilkan kata sandi">👁</button>
+          </div>
+        </div>
+        <div class="auth-error" id="loginError" style="display:none"></div>
+        <button type="submit" class="btn-solid full" id="btnLoginSubmit">Masuk</button>
+        <div class="auth-footer-link">
+          <button type="button" class="text-link" id="btnOpenForgot">Lupa kata sandi?</button>
+        </div>
+      </form>
+
+      <!-- FORM LUPA KATA SANDI -->
+      <form id="forgotForm" class="auth-form" style="display:none">
+        <div class="field">
+          <label for="forgotEmail">Email atau Username terdaftar</label>
+          <input id="forgotEmail" class="input" type="text" placeholder="nama@email.com atau admin" required autocomplete="username" />
+        </div>
+        <div id="forgotStep2" style="display:none">
+          <div class="auth-info" id="forgotInfoBox"></div>
+          <div class="field">
+            <label for="forgotCode">Kode verifikasi (6 digit)</label>
+            <input id="forgotCode" class="input mono" type="text" maxlength="6" placeholder="Contoh: 123456" />
+          </div>
+          <div class="field">
+            <label for="forgotNewPass">Kata sandi baru</label>
+            <div class="pass-wrap">
+              <input id="forgotNewPass" class="input" type="password" minlength="6" placeholder="Minimal 6 karakter" autocomplete="new-password" />
+              <button type="button" class="eye-btn" data-toggle-pass="forgotNewPass" aria-label="Tampilkan kata sandi">👁</button>
+            </div>
+          </div>
+          <div class="field">
+            <label for="forgotNewPass2">Konfirmasi kata sandi baru</label>
+            <div class="pass-wrap">
+              <input id="forgotNewPass2" class="input" type="password" minlength="6" placeholder="Ulangi kata sandi baru" autocomplete="new-password" />
+              <button type="button" class="eye-btn" data-toggle-pass="forgotNewPass2" aria-label="Tampilkan kata sandi">👁</button>
+            </div>
+          </div>
+        </div>
+        <div class="auth-error" id="forgotError" style="display:none"></div>
+        <button type="submit" class="btn-solid full" id="btnForgotSubmit">Kirim kode reset</button>
+        <div class="auth-footer-link">
+          <button type="button" class="text-link" id="btnBackToLogin">← Kembali ke Masuk</button>
+        </div>
+      </form>
+
+      <!-- FORM DAFTAR -->
+      <form id="registerForm" class="auth-form" style="display:none">
+        <div class="field">
+          <label for="regName">Nama lengkap</label>
+          <input id="regName" class="input" type="text" placeholder="Contoh: Ilham Pratama" required />
+        </div>
+        <div class="field">
+          <label for="regEmail">Email</label>
+          <input id="regEmail" class="input" type="email" placeholder="nama@email.com" required autocomplete="email" />
+        </div>
+        <div class="field">
+          <label for="regPass">Kata sandi</label>
+          <div class="pass-wrap">
+            <input id="regPass" class="input" type="password" placeholder="Minimal 6 karakter" minlength="6" required autocomplete="new-password" />
+            <button type="button" class="eye-btn" data-toggle-pass="regPass" aria-label="Tampilkan kata sandi">👁</button>
+          </div>
+        </div>
+        <div class="field">
+          <label for="regPass2">Konfirmasi kata sandi</label>
+          <div class="pass-wrap">
+            <input id="regPass2" class="input" type="password" placeholder="Ulangi kata sandi" minlength="6" required autocomplete="new-password" />
+            <button type="button" class="eye-btn" data-toggle-pass="regPass2" aria-label="Tampilkan kata sandi">👁</button>
+          </div>
+        </div>
+        <div class="auth-error" id="regError" style="display:none"></div>
+        <button type="submit" class="btn-solid full" id="btnRegSubmit">Buat akun</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- =================== APP SHELL (SIDEBAR + KONTEN) =================== -->
+  <div class="app-shell" id="appRoot" style="display:none">
+    <div class="sidebar-backdrop" id="sidebarBackdrop"></div>
+
+    <aside class="sidebar" id="sidebar" aria-label="Menu navigasi">
+      <button class="side-link active" data-view="home">
+        <span class="side-ico">🏠</span>
+        <span>Beranda</span>
+      </button>
+      <button class="side-link" data-view="lahan">
+        <span class="side-ico">🌾</span>
+        <span>Lahan</span>
+      </button>
+      <button class="side-link" data-view="hama">
+        <span class="side-ico">🐛</span>
+        <span>Hama</span>
+      </button>
+      <button class="side-link" data-view="perangkat">
+        <span class="side-ico">📡</span>
+        <span>Perangkat</span>
+      </button>
+      <div class="side-divider" data-admin-only="true"></div>
+      <button class="side-link" data-view="settings" data-admin-only="true">
+        <span class="side-ico">⚙️</span>
+        <span>Pengaturan</span>
+      </button>
+    </aside>
+
+    <main class="content">
+      <!-- ===== VIEW 1: BERANDA ===== -->
+      <section class="view active" id="view-home">
+        <div class="top-status-bar">
+          <div>
+            <div class="greeting" id="homeGreeting" style="margin-bottom:2px">Halo, Pengguna 👋</div>
+            <div class="live-meta">
+              <span class="conn-badge offline" id="homeOnlineBadge">● Offline</span>
+              <span id="homeLastUpdate">Update terakhir: belum ada data</span>
+            </div>
+          </div>
+          <button type="button" class="btn-demo-toggle" id="btnHomeDemo">🧪 Aktifkan Mode Demo</button>
+        </div>
+
+        <div class="section-cap mt-16">Ringkasan kondisi lahan hari ini</div>
+        <div class="summary-grid">
+          <div class="summary-card">
+            <div class="summary-label">Lahan Aman</div>
+            <div class="summary-value ok" id="sumSafeLands">0 lahan</div>
+          </div>
+          <div class="summary-card">
+            <div class="summary-label">Perlu Diperiksa</div>
+            <div class="summary-value ok" id="sumAlertCount">0 peringatan</div>
+          </div>
+        </div>
+
+        <div class="section-cap mt-24">4 pemantauan utama</div>
+        <div class="kpi-4-grid">
+          <div class="kpi-mini" id="homeWaterCard" data-go-view="lahan">
+            <div class="kpi-mini-top">
+              <span class="kpi-mini-label">Status air sawah</span>
+              <span class="status-pill mini warn" id="homeWaterBadge">Menunggu</span>
+            </div>
+            <div class="kpi-mini-val" id="homeWaterVal">— <small>cm</small></div>
+            <div class="kpi-mini-sub" id="homeWaterSub">Menunggu pembacaan air</div>
+          </div>
+
+          <div class="kpi-mini" id="homeAirCard" data-go-view="lahan">
+            <div class="kpi-mini-top">
+              <span class="kpi-mini-label">Cuaca &amp; risiko jamur</span>
+              <span class="status-pill mini warn" id="homeAirBadge">Menunggu</span>
+            </div>
+            <div class="kpi-mini-val" id="homeAirVal">— <small>%RH</small></div>
+            <div class="kpi-mini-sub" id="homeAirSub">Suhu — • Cahaya —</div>
+          </div>
+
+          <div class="kpi-mini" id="homeSoilCard" data-go-view="lahan">
+            <div class="kpi-mini-top">
+              <span class="kpi-mini-label">Kondisi tanah</span>
+              <span class="status-pill mini warn" id="homeSoilBadge">Menunggu</span>
+            </div>
+            <div class="kpi-mini-val" id="homeSoilVal">— <small>%</small></div>
+            <div class="kpi-mini-sub" id="homeSoilSub">Pompa air: Standby</div>
+          </div>
+
+          <div class="kpi-mini" id="homePestCard" data-go-view="hama">
+            <div class="kpi-mini-top">
+              <span class="kpi-mini-label">Keamanan dari hama</span>
+              <span class="status-pill mini warn" id="homePestBadge">Menunggu</span>
+            </div>
+            <div class="kpi-mini-val" id="homePestVal">—</div>
+            <div class="kpi-mini-sub" id="homePestSub">Belum ada gerakan terdeteksi</div>
+          </div>
+        </div>
+
+        <div class="section-cap mt-24">Kontrol cepat sawah</div>
+        <div class="quick-ctrl-grid">
+          <div class="panel-card quick-ctrl-card">
+            <div>
+              <strong>💧 Pompa Air Sawah</strong>
+              <div class="detail-sub" id="homePumpSub">Relay CH1 • Sedang mati</div>
+            </div>
+            <label class="switch">
+              <input type="checkbox" id="homePumpSwitch" />
+              <span class="slider"></span>
+            </label>
+          </div>
+          <div class="panel-card quick-ctrl-card">
+            <div>
+              <strong>🤖 Mode Otomatis / Manual</strong>
+              <div class="detail-sub" id="homeAutoSub">Aktif: pompa &amp; pengusir hama bekerja otomatis</div>
+            </div>
+            <label class="switch">
+              <input type="checkbox" id="homeAutoSwitch" checked />
+              <span class="slider"></span>
+            </label>
+          </div>
+        </div>
+
+        <div class="section-cap mt-24">Lahan saya</div>
+        <div id="homeLandsList"></div>
+
+        <div id="homeLatestAlertWrap" style="display:none" class="mt-24">
+          <div class="section-cap">Peringatan terbaru</div>
+          <div class="panel-card" id="homeLatestAlertCard"></div>
+        </div>
+      </section>
+
+      <!-- ===== VIEW 2: LAHAN ===== -->
+      <section class="view" id="view-lahan">
+        <div class="card-head-row mb-16">
+          <p class="view-lead" id="lahanLead" style="margin:0">Pilih lahan untuk melihat kondisi terkini dan kontrol alat.</p>
+          <div class="inline-actions">
+            <button type="button" class="btn-demo-toggle sm" id="btnLahanDemo">🧪 Mode Demo</button>
+            <button type="button" class="btn-outline sm" id="btnExportCsv">⬇ Unduh CSV</button>
+          </div>
+        </div>
+        <div id="lahanList"></div>
+
+        <div class="card-head-row mt-24">
+          <div class="section-cap" style="margin:0">Grafik kondisi lahan</div>
+          <div class="seg-mini" data-range-group="lahan">
+            <button type="button" class="seg" data-range="1h">1 Jam</button>
+            <button type="button" class="seg active" data-range="24h">24 Jam</button>
+            <button type="button" class="seg" data-range="7d">7 Hari</button>
+          </div>
+        </div>
+        <div class="charts-2x2 mt-8">
+          <div class="panel-card chart-card">
+            <div class="card-head-row">
+              <div>
+                <strong>Status air sawah (cm)</strong>
+                <div class="detail-sub">Tinggi genangan air di petak sawah</div>
+              </div>
+              <span class="chart-dot" style="background:#38bdf8"></span>
+            </div>
+            <div class="chart-wrap" id="chartLahanWater"></div>
+          </div>
+
+          <div class="panel-card chart-card">
+            <div class="card-head-row">
+              <div>
+                <strong>Cuaca &amp; risiko jamur (%RH / °C)</strong>
+                <div class="detail-sub">Kelembapan udara dan suhu lingkungan</div>
+              </div>
+              <span class="chart-dot" style="background:#4ade80"></span>
+            </div>
+            <div class="chart-wrap" id="chartLahanAir"></div>
+          </div>
+
+          <div class="panel-card chart-card chart-card-wide">
+            <div class="card-head-row">
+              <div>
+                <strong>Kondisi tanah (%)</strong>
+                <div class="detail-sub">Tingkat kelembapan tanah area perakaran</div>
+              </div>
+              <span class="chart-dot" style="background:#f5b14c"></span>
+            </div>
+            <div class="chart-wrap" id="chartLahanSoil"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===== VIEW 3: PERINGATAN ===== -->
+      <section class="view" id="view-peringatan">
+        <p class="view-lead">Pemantauan kondisi sensor dan peringatan lahan.</p>
+
+        <div class="section-cap" id="alertWaterHeading">Peringatan ketinggian air (0)</div>
+        <div id="alertWaterList"></div>
+
+        <div class="section-cap mt-24">Ringkasan sensor</div>
+        <div id="alertSensorSummary"></div>
+
+        <div class="section-cap mt-24" id="alertPestHeading">Pemantauan hama (0)</div>
+        <div id="alertPestList"></div>
+      </section>
+
+      <!-- ===== VIEW 4: HAMA ===== -->
+      <section class="view" id="view-hama">
+        <p class="view-lead">Pantau keamanan sawah dari hama melalui kamera &amp; kendalikan alat pengusir secara langsung.</p>
+
+        <div class="detail-cols">
+          <div class="panel-card chart-card">
+            <div class="card-head-row">
+              <div>
+                <strong>Kamera Pemantau Sawah</strong>
+                <div class="detail-sub" id="hamaCamMeta">Menunggu foto terbaru dari sawah</div>
+              </div>
+              <button class="btn-solid sm" id="hamaCaptureBtn">📸 Ambil Foto</button>
+            </div>
+            <div class="cam-box">
+              <img id="hamaCamImg" alt="Kamera pemantauan hama sawah" />
+            </div>
+          </div>
+
+          <div class="panel-card chart-card">
+            <div class="card-head-row">
+              <div>
+                <strong>Deteksi &amp; Alat Pengusir Hama</strong>
+                <div class="detail-sub">Nyalakan atau matikan sesuai kebutuhan</div>
+              </div>
+              <span class="status-pill mini warn" id="hamaPirBadge">Menunggu</span>
+            </div>
+            <div class="card-meta" id="hamaStatsText" style="margin-bottom:12px">
+              Deteksi hari ini: <strong>—</strong><br/>
+              Terakhir terdeteksi: <strong>—</strong>
+            </div>
+            <div id="hamaActuators" class="act-list"></div>
+          </div>
+        </div>
+
+        <div class="panel-card mt-16">
+          <div class="card-head-row">
+            <div>
+              <strong>Grafik Aktivitas Hama</strong>
+              <div class="detail-sub">Jumlah gerakan hama yang terdeteksi</div>
+            </div>
+            <div class="seg-mini" data-range-group="hama">
+              <button type="button" class="seg" data-range="1h">1 Jam</button>
+              <button type="button" class="seg active" data-range="24h">24 Jam</button>
+              <button type="button" class="seg" data-range="7d">7 Hari</button>
+            </div>
+          </div>
+          <div class="chart-wrap" id="chartHama"></div>
+        </div>
+
+        <div class="section-cap mt-24">Galeri tangkapan kamera</div>
+        <div id="hamaGalleryBox"></div>
+      </section>
+
+      <!-- ===== VIEW 5: PERANGKAT ===== -->
+      <section class="view" id="view-perangkat">
+        <p class="view-lead">Daftar perangkat IoT, daya surya, komunikasi, dan spesifikasi komponen sensor yang terpasang.</p>
+        <div id="deviceList"></div>
+        <button class="btn-outline full mt-16" id="btnOpenAddDevice">Tambah perangkat</button>
+
+        <div class="section-cap mt-24">Daya surya &amp; komunikasi IoT</div>
+        <div class="iot-strip">
+          <div class="iot-chip-card">
+            <span class="kpi-mini-label">Baterai 3S (18650 BMS)</span>
+            <strong id="devBatVal">—</strong>
+          </div>
+          <div class="iot-chip-card">
+            <span class="kpi-mini-label">Panel Surya 12V</span>
+            <strong id="devSolarVal">—</strong>
+          </div>
+          <div class="iot-chip-card">
+            <span class="kpi-mini-label">LoRa SX1276 (433 MHz)</span>
+            <strong id="devLoraVal">—</strong>
+          </div>
+          <div class="iot-chip-card">
+            <span class="kpi-mini-label">GSM SIM800L v2</span>
+            <strong id="devGsmVal">—</strong>
+          </div>
+        </div>
+
+        <div class="section-cap mt-24">Komponen sensor &amp; aktuator terpasang</div>
+        <div class="panel-card">
+          <div class="card-meta" style="margin-bottom:0">
+            <strong>Otak Utama:</strong> ESP32-S3 WROOM N16R8 (16MB Flash, 8MB OPI PSRAM)<br/>
+            <strong>Sensor &amp; Kamera (6):</strong> HC-SR04 / JSN-SR04T (air), DHT11 (suhu &amp; kelembapan udara), Capacitive Soil Moisture v1.2 (tanah), LDR (cahaya), PIR HC-SR501 (gerak hama), ESP32-CAM OV2640 + MicroSD<br/>
+            <strong>Aktuator (5):</strong> Buzzer piezo ultrasonik (20–45 kHz), Sirene mini 110dB 12V, Motor servo MG996R, Lampu LED strobe 1W, Pompa air mini DC 5V + Relay 4-Channel (optocoupler)<br/>
+            <strong>Komunikasi &amp; Daya:</strong> LoRa SX1276 (433 MHz), GSM SIM800L v2, Panel surya 12V, SCC/XL4015, 3× baterai 18650 BMS 3S 20A, 3× LM2596, kapasitor 1000µF/16V, resistor 1kΩ/2kΩ/10kΩ, dioda 1N4007
+          </div>
+        </div>
+      </section>
+
+      <!-- ===== VIEW 6: PROFIL (SEMUA AKUN) ===== -->
+      <section class="view" id="view-profil">
+        <p class="view-lead">Kelola informasi akun dan lihat ringkasan akses SawahSiaga Anda.</p>
+
+        <div class="panel-card profile-head-card">
+          <div class="profile-avatar" id="profAvatar">A</div>
+          <div class="profile-info">
+            <div class="profile-name-row">
+              <strong id="profFullName">Pengguna</strong>
+              <span class="status-pill mini ok" id="profRoleBadge">Pengguna</span>
+            </div>
+            <div class="detail-sub" id="profEmailText">—</div>
+          </div>
+          <div class="profile-stats">
+            <div class="profile-stat">
+              <strong id="profDeviceCount">0</strong>
+              <span>Perangkat</span>
+            </div>
+            <div class="profile-stat">
+              <strong id="profModeText">LIVE</strong>
+              <span>Mode Data</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="detail-cols mt-16">
+          <div class="panel-card">
+            <strong style="display:block;margin-bottom:4px">Ubah Profil &amp; Kata Sandi</strong>
+            <div class="detail-sub mb-16">Perbarui nama tampilan atau ganti kata sandi akun Anda.</div>
+            <form id="profileForm">
+              <div class="field">
+                <label for="profNameInput">Nama lengkap</label>
+                <input id="profNameInput" class="input" type="text" required />
+              </div>
+              <div class="field">
+                <label for="profEmailDisplay">Email / Username</label>
+                <input id="profEmailDisplay" class="input mono" type="text" disabled />
+              </div>
+              <div class="field">
+                <label for="profNewPass">Kata sandi baru (opsional)</label>
+                <div class="pass-wrap">
+                  <input id="profNewPass" class="input" type="password" minlength="6" placeholder="Kosongkan jika tidak diubah" autocomplete="new-password" />
+                  <button type="button" class="eye-btn" data-toggle-pass="profNewPass" aria-label="Tampilkan kata sandi">👁</button>
+                </div>
+              </div>
+              <div class="form-actions">
+                <button type="submit" class="btn-solid sm">Simpan Profil</button>
+              </div>
+            </form>
+          </div>
+
+          <div class="panel-card">
+            <strong style="display:block;margin-bottom:4px">Ringkasan Sesi &amp; Akses</strong>
+            <div class="detail-sub mb-16">Informasi perangkat &amp; hak akses akun saat ini.</div>
+            <div class="card-meta" id="profAccessDesc" style="margin-bottom:16px">
+              Peran: <strong>Pengguna</strong><br/>
+              Akses menu: Beranda, Lahan, Peringatan, Hama, Perangkat, Profil.
+            </div>
+            <button type="button" class="btn-outline full danger-outline" id="btnProfLogout">Keluar dari akun</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===== VIEW 7: DETAIL LAHAN (4 SENSOR + KONTROL AKTUATOR) ===== -->
+      <section class="view" id="view-detail">
+        <div class="detail-top">
+          <button class="btn-outline sm" data-view="lahan">← Kembali</button>
+          <div>
+            <h2 class="detail-title" id="detailName">Lahan Sawah</h2>
+            <div class="detail-sub" id="detailMeta">Kode: — • Diperbarui: —</div>
+          </div>
+          <span class="status-pill" id="detailStatusPill">Status: MENUNGGU</span>
+        </div>
+
+        <div class="section-cap mt-24">4 pemantauan utama</div>
+        <div class="sensor-grid">
+          <div class="sensor-card">
+            <div class="sensor-label">1. Status air sawah</div>
+            <div class="sensor-val" id="detWaterVal">—</div>
+            <div class="sensor-foot" id="detWaterFoot">Tinggi genangan air</div>
+          </div>
+          <div class="sensor-card">
+            <div class="sensor-label">2. Cuaca &amp; risiko jamur</div>
+            <div class="sensor-val" id="detAirVal">—</div>
+            <div class="sensor-foot" id="detAirFoot">Kelembapan &amp; suhu udara</div>
+          </div>
+          <div class="sensor-card">
+            <div class="sensor-label">3. Kondisi tanah</div>
+            <div class="sensor-val" id="detSoilVal">—</div>
+            <div class="sensor-foot" id="detSoilFoot">Tingkat kelembapan tanah</div>
+          </div>
+          <div class="sensor-card">
+            <div class="sensor-label">4. Keamanan dari hama</div>
+            <div class="sensor-val" id="detPestVal">—</div>
+            <div class="sensor-foot" id="detPestFoot">Deteksi gerakan &amp; kamera</div>
+          </div>
+        </div>
+
+        <div class="detail-cols mt-24">
+          <div class="panel-card">
+            <div class="card-head-row">
+              <strong>Kontrol 5 Aktuator</strong>
+              <label class="auto-row">
+                <span>Otomatis</span>
+                <label class="switch"><input type="checkbox" id="detAutoSwitch" checked /><span class="slider"></span></label>
+              </label>
+            </div>
+            <div id="detActuators" class="act-list"></div>
+          </div>
+
+          <div class="panel-card">
+            <div class="card-head-row">
+              <strong>Kamera ESP32-CAM (OV2640)</strong>
+              <button class="btn-outline sm" id="detCaptureBtn">Ambil Foto</button>
+            </div>
+            <div class="cam-box">
+              <img id="detCamImg" alt="Snapshot kamera ESP32-CAM" />
+            </div>
+            <div class="detail-sub mt-8" id="detCamMeta">Menunggu foto dari ESP32-CAM</div>
+          </div>
+        </div>
+
+        <div class="panel-card mt-24">
+          <div class="card-head-row">
+            <strong>Grafik Ketinggian Air &amp; Kondisi</strong>
+            <div class="seg-mini">
+              <button class="seg active" data-det-chart="water">Air</button>
+              <button class="seg" data-det-chart="air">Udara</button>
+              <button class="seg" data-det-chart="soil">Tanah</button>
+            </div>
+          </div>
+          <div class="chart-wrap" id="detChartBox"></div>
+        </div>
+      </section>
+
+      <!-- ===== VIEW 7: PENGATURAN (ADMIN ONLY) ===== -->
+      <section class="view" id="view-settings" data-admin-only="true">
+        <div class="card-head-row mb-16">
+          <p class="view-lead" style="margin:0">Pengaturan teknis khusus Administrator.</p>
+          <div class="seg-mini">
+            <button class="seg active" data-set-tab="conn">Koneksi IoT</button>
+            <button class="seg" data-set-tab="schema">Skema &amp; Firmware</button>
+            <button class="seg" data-set-tab="account">Keamanan Login</button>
+          </div>
+        </div>
+
+        <!-- KONEKSI IOT -->
+        <div class="set-panel active" id="setPanel-conn">
+          <form id="settingsForm" class="detail-cols">
+            <div class="panel-card">
+              <div class="card-head-row">
+                <strong>Sumber Data &amp; Jaringan</strong>
+                <button type="button" class="btn-outline sm" id="btnCopyApiUrl">Salin URL API</button>
+              </div>
+              <div class="field">
+                <label for="setMode">Mode Koneksi</label>
+                <select id="setMode" class="input">
+                  <option value="rest">HTTP REST API — Siap Publik (Vercel / Cloudflare)</option>
+                  <option value="mqtt">MQTT over WebSocket (EMQX / HiveMQ)</option>
+                  <option value="firebase">Firebase Realtime Database</option>
+                  <option value="demo">Mode Demo / Simulasi Lokal (tanpa alat)</option>
+                </select>
+              </div>
+              <div class="form-2">
+                <div class="field"><label for="setDeviceId">Device ID</label><input id="setDeviceId" class="input mono" /></div>
+                <div class="field"><label for="setApiKey">API Key</label><input id="setApiKey" type="password" class="input mono" placeholder="x-api-key" /></div>
+              </div>
+              <div id="panelRest" class="form-2" style="display:none">
+                <div class="field"><label for="setRestUrl">Base URL API</label><input id="setRestUrl" class="input mono" placeholder="Kosong = origin web ini" /></div>
+                <div class="field"><label for="setPollSec">Refresh (detik)</label><input id="setPollSec" type="number" min="2" max="120" class="input" /></div>
+              </div>
+              <div id="panelMqtt" style="display:none">
+                <div class="field"><label for="setMqttBroker">MQTT WebSocket URL</label><input id="setMqttBroker" class="input mono" /></div>
+                <div class="field"><label for="setMqttTopic">Topic Prefix</label><input id="setMqttTopic" class="input mono" /></div>
+              </div>
+              <div id="panelFirebase" style="display:none">
+                <div class="field"><label for="setFbUrl">Firebase RTDB URL</label><input id="setFbUrl" class="input mono" /></div>
+                <div class="field"><label for="setFbAuth">Auth Token</label><input id="setFbAuth" type="password" class="input mono" /></div>
+              </div>
+              <div class="field"><label for="setPhone">Nomor SMS Darurat (SIM800L v2)</label><input id="setPhone" class="input mono" /></div>
+            </div>
+
+            <div class="panel-card">
+              <strong style="display:block;margin-bottom:14px">Kalibrasi &amp; Batas Aman</strong>
+              <div class="form-2">
+                <div class="field"><label for="setWaterHeight">Tinggi Sensor Air (cm)</label><input id="setWaterHeight" type="number" step="0.5" class="input" /></div>
+                <div class="field"><label for="setWaterDry">Batas Air Kering (cm)</label><input id="setWaterDry" type="number" step="0.5" class="input" /></div>
+                <div class="field"><label for="setWaterOptMax">Air Ideal Maks (cm)</label><input id="setWaterOptMax" type="number" step="0.5" class="input" /></div>
+                <div class="field"><label for="setWaterFlood">Batas Banjir (cm)</label><input id="setWaterFlood" type="number" step="0.5" class="input" /></div>
+                <div class="field"><label for="setSoilAir">Soil ADC Kering</label><input id="setSoilAir" type="number" class="input" /></div>
+                <div class="field"><label for="setSoilWater">Soil ADC Basah</label><input id="setSoilWater" type="number" class="input" /></div>
+                <div class="field"><label for="setSoilDry">Batas Tanah Kering (%)</label><input id="setSoilDry" type="number" class="input" /></div>
+                <div class="field"><label for="setAirHigh">Batas Udara Lembap (%)</label><input id="setAirHigh" type="number" class="input" /></div>
+              </div>
+              <div class="field"><label for="setNightLdr">Ambang Cahaya Malam LDR (%)</label><input id="setNightLdr" type="number" class="input" /></div>
+              <div class="form-actions">
+                <button type="button" class="btn-outline sm" id="btnResetDemo">Reset Simulasi</button>
+                <button type="submit" class="btn-solid sm">Simpan Pengaturan</button>
+              </div>
+            </div>
+          </form>
+        </div>
+
+        <!-- SKEMA & FIRMWARE -->
+        <div class="set-panel" id="setPanel-schema">
+          <div class="panel-card">
+            <strong style="display:block;margin-bottom:10px">Pemetaan Pin ESP32-S3 WROOM N16R8</strong>
+            <div id="pinoutContainer"></div>
+          </div>
+          <div class="panel-card mt-16">
+            <div class="card-head-row">
+              <strong>Kode Firmware (.ino) &amp; JSON API</strong>
+              <div class="seg-mini">
+                <button class="seg active" data-fw-tab="esp32s3">ESP32-S3</button>
+                <button class="seg" data-fw-tab="esp32cam">ESP32-CAM</button>
+                <button class="seg" data-fw-tab="gateway">LoRa Gateway</button>
+                <button class="seg" data-fw-tab="payload">JSON</button>
+              </div>
+            </div>
+            <div id="fwCodeContainer"></div>
+          </div>
+          <div class="panel-card mt-16">
+            <strong style="display:block;margin-bottom:10px">Daftar Komponen (BOM)</strong>
+            <div id="bomContainer"></div>
+          </div>
+        </div>
+
+        <!-- KEAMANAN LOGIN -->
+        <div class="set-panel" id="setPanel-account">
+          <div class="panel-card" style="max-width:460px">
+            <strong style="display:block;margin-bottom:6px">Akun Admin Lokal</strong>
+            <p class="view-lead" style="margin-bottom:14px">Ubah email/username dan kata sandi untuk masuk sebagai admin.</p>
+            <form id="authSettingsForm">
+              <div class="field"><label for="newUsername">Email / Username Admin</label><input id="newUsername" class="input" required /></div>
+              <div class="field"><label for="newPassword">Kata sandi baru (min. 6 karakter)</label><input id="newPassword" type="password" class="input" minlength="6" required /></div>
+              <button type="submit" class="btn-solid sm">Simpan Akun Admin</button>
+            </form>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- MODAL: TAMBAH PERANGKAT -->
+  <div class="modal-backdrop" id="addDeviceModal" style="display:none">
+    <div class="modal-card">
+      <div class="card-head-row">
+        <strong>Tambah Perangkat IoT</strong>
+        <button type="button" class="close-btn" id="btnCloseAddDevice" aria-label="Tutup">×</button>
+      </div>
+      <form id="addDeviceForm">
+        <div class="field">
+          <label for="devCodeInput">Kode perangkat</label>
+          <input id="devCodeInput" class="input mono" placeholder="Contoh: sawahsiaga-01 atau SS-PEZSWDNT" required />
+        </div>
+        <div class="field">
+          <label for="devNameInput">Nama lahan (opsional)</label>
+          <input id="devNameInput" class="input" placeholder="Contoh: Sawah Depan Rumah" />
+        </div>
+        <div class="form-actions">
+          <button type="button" class="btn-outline sm" id="btnCancelAddDevice">Batal</button>
+          <button type="submit" class="btn-solid sm">Daftarkan</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div class="toasts" id="toastWrap" aria-live="polite"></div>
+
+  <script src="assets/js/config.js"></script>
+  <script src="assets/js/state.js"></script>
+  <script src="assets/js/charts.js"></script>
+  <script src="assets/js/iot-client.js"></script>
+  <script src="assets/js/firmware-view.js"></script>
+  <script src="assets/js/app.js"></script>
+</body>
+</html>

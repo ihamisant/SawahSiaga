@@ -1,0 +1,77 @@
+{
+  "deviceId": "sawahsiaga-01",
+  "apiKey": "GANTI_DENGAN_API_KEY_RAHASIA_ANDA",
+  "timestamp": "2026-12-25T14:45:00Z",
+  "uptimeSec": 14820,
+  "sensors": {
+    "water": {
+      "distanceCm": 46.5,
+      "levelCm": 13.5,
+      "sensorHeightCm": 60,
+      "status": "normal"
+    },
+    "air": {
+      "humidityPct": 76.2,
+      "temperatureC": 29.4,
+      "lightPct": 68,
+      "ldrRaw": 2785
+    },
+    "soil": {
+      "moisturePct": 64.5,
+      "rawAdc": 1940,
+      "status": "optimal"
+    },
+    "pest": {
+      "pirMotion": false,
+      "motionCountToday": 4,
+      "lastMotionAt": "2026-12-25T14:12:08Z",
+      "label": "Burung / Pergerakan Ringan"
+    }
+  },
+  "actuators": {
+    "pump": false,
+    "siren": false,
+    "strobe": false,
+    "relay4": false,
+    "ultrasonicBuzzer": false,
+    "ultrasonicFreqKhz": 32,
+    "servoAngle": 90,
+    "servoSweep": false,
+    "autoMode": true
+  },
+  "comms": {
+    "link": "wifi",
+    "wifiRssi": -63,
+    "lora": {
+      "enabled": true,
+      "freqMhz": 433.0,
+      "rssi": -78,
+      "snr": 8.5,
+      "packets": 312
+    },
+    "gsm": {
+      "enabled": true,
+      "signalCsq": 22,
+      "operator": "Telkomsel",
+      "simActive": true,
+      "smsCountToday": 1
+    }
+  },
+  "power": {
+    "batteryVolt": 11.78,
+    "batteryPct": 76,
+    "solarVolt": 14.2,
+    "solarWatt": 6.4,
+    "charging": true,
+    "source": "solar"
+  },
+  "system": {
+    "board": "ESP32-S3 WROOM N16R8",
+    "flashMb": 16,
+    "psramMb": 8,
+    "chipTempC": 41.2,
+    "freeHeapKb": 218,
+    "sdCardReady": true,
+    "sdFreeMb": 14210
+  }
+}
