@@ -43,7 +43,6 @@
         <span class="user-dot" id="headerAvatar">A</span>
         <span class="user-name-label" id="headerUserName">Akun</span>
       </button>
-      <button class="btn-topbar" id="btnThemeToggle" type="button" title="Ganti tema terang/gelap">☀️ Terang</button>
       <button class="btn-topbar" id="btnLogout" style="display:none">Keluar</button>
     </div>
   </header>
@@ -170,10 +169,6 @@
         <span class="side-ico">🐛</span>
         <span>Hama</span>
       </button>
-      <button class="side-link" data-view="perangkat">
-        <span class="side-ico">📡</span>
-        <span>Perangkat</span>
-      </button>
       <div class="side-divider" data-admin-only="true"></div>
       <button class="side-link" data-view="settings" data-admin-only="true">
         <span class="side-ico">⚙️</span>
@@ -270,8 +265,46 @@
           </div>
         </div>
 
-        <div class="section-cap mt-24">Lahan saya</div>
-        <div id="homeLandsList"></div>
+        <div class="section-cap mt-24">Daya surya &amp; komunikasi IoT</div>
+        <div class="iot-strip">
+          <div class="iot-chip-card">
+            <span class="kpi-mini-label">Baterai 3S (18650 BMS)</span>
+            <strong id="devBatVal">—</strong>
+          </div>
+          <div class="iot-chip-card">
+            <span class="kpi-mini-label">Panel Surya 12V</span>
+            <strong id="devSolarVal">—</strong>
+          </div>
+          <div class="iot-chip-card">
+            <span class="kpi-mini-label">LoRa SX1276 (433 MHz)</span>
+            <strong id="devLoraVal">—</strong>
+          </div>
+          <div class="iot-chip-card">
+            <span class="kpi-mini-label">GSM SIM800L v2</span>
+            <strong id="devGsmVal">—</strong>
+          </div>
+        </div>
+        <div id="homeNodeStatusCard" class="mt-16"></div>
+
+        <div class="section-cap mt-24">Komponen sensor &amp; aktuator terpasang</div>
+        <div class="spec-grid">
+          <div class="spec-card">
+            <div class="spec-title">🧠 Otak Utama</div>
+            <p>ESP32-S3 WROOM N16R8 (16MB Flash, 8MB OPI PSRAM)</p>
+          </div>
+          <div class="spec-card">
+            <div class="spec-title">📡 Sensor &amp; Kamera (6)</div>
+            <p>HC-SR04 / JSN-SR04T (air), DHT11 (udara), Capacitive Soil v1.2 (tanah), LDR (cahaya), PIR HC-SR501 (gerak hama), ESP32-CAM OV2640 + MicroSD</p>
+          </div>
+          <div class="spec-card">
+            <div class="spec-title">⚙️ Aktuator (5)</div>
+            <p>Buzzer piezo ultrasonik (20–45 kHz), Sirene mini 110dB 12V, Motor servo MG996R, Lampu LED strobe 1W, Pompa air mini DC 5V + Relay 4-Channel</p>
+          </div>
+          <div class="spec-card">
+            <div class="spec-title">🔋 Komunikasi &amp; Daya</div>
+            <p>LoRa SX1276 (433 MHz), GSM SIM800L v2, Panel surya 12V, SCC/XL4015, 3× baterai 18650 BMS 3S 20A, 3× LM2596, kapasitor 1000µF/16V, resistor 1kΩ/2kΩ/10kΩ, dioda 1N4007</p>
+          </div>
+        </div>
 
         <div id="homeLatestAlertWrap" style="display:none" class="mt-24">
           <div class="section-cap">Peringatan terbaru</div>
@@ -282,15 +315,14 @@
       <!-- ===== VIEW 2: LAHAN ===== -->
       <section class="view" id="view-lahan">
         <div class="card-head-row mb-16">
-          <p class="view-lead" id="lahanLead" style="margin:0">Pilih lahan untuk melihat kondisi terkini dan kontrol alat.</p>
+          <p class="view-lead" id="lahanLead" style="margin:0">Pantau grafik kondisi air, cuaca, dan tanah sawah Anda.</p>
           <div class="inline-actions">
             <button type="button" class="btn-demo-toggle sm" id="btnLahanDemo">🧪 Mode Demo</button>
             <button type="button" class="btn-outline sm" id="btnExportCsv">⬇ Unduh CSV</button>
           </div>
         </div>
-        <div id="lahanList"></div>
 
-        <div class="card-head-row mt-24">
+        <div class="card-head-row mt-8">
           <div class="section-cap" style="margin:0">Grafik kondisi lahan</div>
           <div class="seg-mini" data-range-group="lahan">
             <button type="button" class="seg" data-range="1h">1 Jam</button>
@@ -399,43 +431,6 @@
 
         <div class="section-cap mt-24">Galeri tangkapan kamera</div>
         <div id="hamaGalleryBox"></div>
-      </section>
-
-      <!-- ===== VIEW 5: PERANGKAT ===== -->
-      <section class="view" id="view-perangkat">
-        <p class="view-lead">Daftar perangkat IoT, daya surya, komunikasi, dan spesifikasi komponen sensor yang terpasang.</p>
-        <div id="deviceList"></div>
-        <button class="btn-outline full mt-16" id="btnOpenAddDevice">Tambah perangkat</button>
-
-        <div class="section-cap mt-24">Daya surya &amp; komunikasi IoT</div>
-        <div class="iot-strip">
-          <div class="iot-chip-card">
-            <span class="kpi-mini-label">Baterai 3S (18650 BMS)</span>
-            <strong id="devBatVal">—</strong>
-          </div>
-          <div class="iot-chip-card">
-            <span class="kpi-mini-label">Panel Surya 12V</span>
-            <strong id="devSolarVal">—</strong>
-          </div>
-          <div class="iot-chip-card">
-            <span class="kpi-mini-label">LoRa SX1276 (433 MHz)</span>
-            <strong id="devLoraVal">—</strong>
-          </div>
-          <div class="iot-chip-card">
-            <span class="kpi-mini-label">GSM SIM800L v2</span>
-            <strong id="devGsmVal">—</strong>
-          </div>
-        </div>
-
-        <div class="section-cap mt-24">Komponen sensor &amp; aktuator terpasang</div>
-        <div class="panel-card">
-          <div class="card-meta" style="margin-bottom:0">
-            <strong>Otak Utama:</strong> ESP32-S3 WROOM N16R8 (16MB Flash, 8MB OPI PSRAM)<br/>
-            <strong>Sensor &amp; Kamera (6):</strong> HC-SR04 / JSN-SR04T (air), DHT11 (suhu &amp; kelembapan udara), Capacitive Soil Moisture v1.2 (tanah), LDR (cahaya), PIR HC-SR501 (gerak hama), ESP32-CAM OV2640 + MicroSD<br/>
-            <strong>Aktuator (5):</strong> Buzzer piezo ultrasonik (20–45 kHz), Sirene mini 110dB 12V, Motor servo MG996R, Lampu LED strobe 1W, Pompa air mini DC 5V + Relay 4-Channel (optocoupler)<br/>
-            <strong>Komunikasi &amp; Daya:</strong> LoRa SX1276 (433 MHz), GSM SIM800L v2, Panel surya 12V, SCC/XL4015, 3× baterai 18650 BMS 3S 20A, 3× LM2596, kapasitor 1000µF/16V, resistor 1kΩ/2kΩ/10kΩ, dioda 1N4007
-          </div>
-        </div>
       </section>
 
       <!-- ===== VIEW 6: PROFIL (SEMUA AKUN) ===== -->

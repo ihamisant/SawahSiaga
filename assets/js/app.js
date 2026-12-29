@@ -23,7 +23,6 @@
     servoSweep: "Penggerak Penghalau",
   };
 
-  const THEME_KEY = "sawahsiaga_theme_v4";
   let lahanRange = "24h";
   let hamaRange = "24h";
   let lastUpdateTimer = null;
@@ -33,7 +32,6 @@
     lahan: "Daftar Lahan",
     peringatan: "Peringatan",
     hama: "Pantau Hama",
-    perangkat: "Perangkat",
     profil: "Profil Saya",
     detail: "Detail Lahan",
     settings: "Pengaturan",
@@ -227,8 +225,8 @@
 
   function switchView(viewId) {
     const allowed = isAdmin()
-      ? ["home", "lahan", "peringatan", "hama", "perangkat", "profil", "detail", "settings"]
-      : ["home", "lahan", "peringatan", "hama", "perangkat", "profil", "detail"];
+      ? ["home", "lahan", "peringatan", "hama", "profil", "detail", "settings"]
+      : ["home", "lahan", "peringatan", "hama", "profil", "detail"];
     const target = allowed.includes(viewId) ? viewId : "home";
     state.activeView = target;
 
@@ -325,14 +323,6 @@
     const m = Math.floor(sec / 60);
     if (m < 60) return `${m} menit lalu`;
     return `${Math.floor(m / 60)} jam lalu`;
-  }
-
-  function applyTheme(theme) {
-    const t = theme === "light" ? "light" : "dark";
-    document.documentElement.setAttribute("data-theme", t);
-    localStorage.setItem(THEME_KEY, t);
-    const btn = el("btnThemeToggle");
-    if (btn) btn.textContent = t === "light" ? "🌙 Gelap" : "☀️ Terang";
   }
 
   function filterHistoryByRange(history, range) {
@@ -510,10 +500,29 @@
         ? "Aktif: pompa & pengusir hama bekerja otomatis"
         : "Manual: kontrol alat sepenuhnya dari tombol";
 
-      // Beranda sengaja ringkas (detail grafik & kamera ada di menu masing-masing)
-      const homeList = el("homeLandsList");
-      homeList.innerHTML = renderLandCardsHtml(devices);
-      bindDynamicCardButtons(homeList);
+      // Daya surya & komunikasi IoT + kartu status Node (dipindah dari Perangkat)
+      el("devBatVal").textContent = live ? `${t.power.batteryPct}% • ${t.power.batteryVolt.toFixed(2)}V` : "—";
+      el("devSolarVal").textContent = live ? `${t.power.solarWatt.toFixed(1)} W (${t.power.solarVolt.toFixed(1)}V)` : "—";
+      el("devLoraVal").textContent = live ? `${t.comms.lora.rssi} dBm` : "—";
+      el("devGsmVal").textContent = live ? `CSQ ${t.comms.gsm.signalCsq}/31` : "—";
+
+      const nodeBox = el("homeNodeStatusCard");
+      if (nodeBox) {
+        const statusCls = state.settings.mode === "demo" ? "warn" : live ? "ok" : "danger";
+        const statusTxt = state.settings.mode === "demo" ? "Mode Demo Aktif" : live ? "Terhubung Online" : "Menunggu Koneksi Alat IoT";
+        nodeBox.innerHTML = `
+          <div class="device-card" style="margin-bottom:0">
+            <div class="card-head-row" style="margin-bottom:8px">
+              <strong style="font-size:15px">📡 Node SawahSiaga (${t.deviceId})</strong>
+              <span class="status-pill mini ${statusCls}">${statusTxt}</span>
+            </div>
+            <div class="card-meta" style="margin-bottom:0">
+              Board: <strong>ESP32-S3 WROOM N16R8</strong> &nbsp;•&nbsp;
+              Mode: <strong>${state.settings.mode === "demo" ? "Simulasi Demo" : "HTTP REST API (Live)"}</strong> &nbsp;•&nbsp;
+              Terakhir aktif: <strong>${live ? fmtSecondsAgo(state.lastPacketAt) : "Belum ada data masuk"}</strong>
+            </div>
+          </div>`;
+      }
 
       const latestWrap = el("homeLatestAlertWrap");
       if (wAlert) {
@@ -538,13 +547,6 @@
         demoBtn.textContent = isDemo ? "⏹ Matikan Demo" : "🧪 Mode Demo";
       }
       const hist = filterHistoryByRange(state.history, lahanRange);
-      el("lahanLead").style.display = devices.length ? "block" : "none";
-      const lahanList = el("lahanList");
-      lahanList.innerHTML = renderLandCardsHtml(devices);
-      if (devices.length) {
-        lahanList.innerHTML += `<button class="btn-solid full mt-8" data-open-add="1">Tambah perangkat</button>`;
-      }
-      bindDynamicCardButtons(lahanList);
 
       renderLineChart(
         el("chartLahanWater"),
@@ -691,40 +693,6 @@
       }
     }
 
-    // 5. PERANGKAT (+ Daya Surya & Komunikasi)
-    if (state.activeView === "perangkat") {
-      el("devBatVal").textContent = live ? `${t.power.batteryPct}% • ${t.power.batteryVolt.toFixed(2)}V` : "—";
-      el("devSolarVal").textContent = live ? `${t.power.solarWatt.toFixed(1)} W (${t.power.solarVolt.toFixed(1)}V)` : "—";
-      el("devLoraVal").textContent = live ? `${t.comms.lora.rssi} dBm` : "—";
-      el("devGsmVal").textContent = live ? `CSQ ${t.comms.gsm.signalCsq}/31` : "—";
-
-      const dBox = el("deviceList");
-      if (!devices.length) {
-        dBox.innerHTML = `
-          <div class="empty-state">
-            <div class="empty-ico">📡</div>
-            <div class="empty-title">Belum ada perangkat terdaftar</div>
-            <div class="empty-desc">Klik tombol Tambah perangkat untuk menghubungkan kode ESP32-S3 Anda.</div>
-          </div>`;
-      } else {
-        dBox.innerHTML = devices
-          .map((dev) => {
-            const matchedLive = live && (dev.code === t.deviceId || devices.length === 1);
-            return `
-              <div class="device-card">
-                <div class="land-title">📡 Node SawahSiaga – ${dev.name || "Lahan belum diketahui"}</div>
-                <span class="status-pill ${matchedLive ? "ok" : "danger"}">${matchedLive ? "Terhubung" : "Terdaftar — menunggu alat IoT"}</span>
-                <div class="card-meta" style="margin-bottom:0">
-                  Kode perangkat: <span class="code-inline">${dev.code}</span><br/>
-                  Baterai: ${matchedLive ? `${t.power.batteryPct}% (${t.power.batteryVolt.toFixed(2)}V)` : "Tidak tersedia"}<br/>
-                  Terakhir aktif: ${matchedLive ? fmtAgo(state.lastPacketAt) : fmtAgo(dev.addedAt)}
-                </div>
-              </div>`;
-          })
-          .join("");
-      }
-    }
-
     // 5b. PROFIL
     if (state.activeView === "profil") {
       const displayName = user?.fullName || user?.username || "Pengguna";
@@ -748,8 +716,8 @@
       el("profEmailDisplay").value = emailText;
       el("profNewPass").value = "";
       el("profAccessDesc").innerHTML = admin
-        ? `Peran: <strong>Administrator</strong><br/>Akses penuh: Beranda, Lahan, Peringatan, Hama, Perangkat, Profil &amp; Pengaturan IoT.`
-        : `Peran: <strong>Pengguna</strong><br/>Akses menu: Beranda, Lahan, Peringatan, Hama, Perangkat &amp; Profil.`;
+        ? `Peran: <strong>Administrator</strong><br/>Akses penuh: Beranda, Lahan, Hama, Profil &amp; Pengaturan IoT.`
+        : `Peran: <strong>Pengguna</strong><br/>Akses menu: Beranda, Lahan, Hama &amp; Profil.`;
     }
 
     // 6. DETAIL LAHAN
@@ -1120,10 +1088,10 @@
       el("sidebarBackdrop").classList.remove("open");
     });
 
-    // Add device modal
-    el("btnOpenAddDevice").addEventListener("click", openAddDeviceModal);
-    el("btnCloseAddDevice").addEventListener("click", closeAddDeviceModal);
-    el("btnCancelAddDevice").addEventListener("click", closeAddDeviceModal);
+    // Add device modal (tombol hapus di UI, tapi guard agar aman)
+    if (el("btnOpenAddDevice")) el("btnOpenAddDevice").addEventListener("click", openAddDeviceModal);
+    if (el("btnCloseAddDevice")) el("btnCloseAddDevice").addEventListener("click", closeAddDeviceModal);
+    if (el("btnCancelAddDevice")) el("btnCancelAddDevice").addEventListener("click", closeAddDeviceModal);
     el("addDeviceForm").addEventListener("submit", (e) => {
       e.preventDefault();
       const code = el("devCodeInput").value.trim();
@@ -1227,12 +1195,8 @@
   }
 
   function init() {
-    applyTheme(localStorage.getItem(THEME_KEY) || "dark");
+    document.documentElement.setAttribute("data-theme", "dark");
     bindEvents();
-    el("btnThemeToggle").addEventListener("click", () => {
-      const cur = document.documentElement.getAttribute("data-theme") || "dark";
-      applyTheme(cur === "dark" ? "light" : "dark");
-    });
     el("btnNotifBell").addEventListener("click", () => switchView("peringatan"));
     el("btnHeaderProfile").addEventListener("click", () => switchView("profil"));
     el("btnHomeDemo").addEventListener("click", toggleDemoMode);
