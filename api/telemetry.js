@@ -5,6 +5,7 @@
 
 const MEMORY_KEY = "__SAWAHSIAGA_STORE__";
 const MAX_HISTORY = 144;
+const NTFY_TOPIC = process.env.NTFY_TOPIC || "sawahsiaga-klmpk5";
 
 function getStore() {
   if (!globalThis[MEMORY_KEY]) {
@@ -57,6 +58,38 @@ async function kvSet(key, value) {
   return true;
 }
 
+async function sendNtfyAlert(payload, deviceId) {
+  const status = String(payload.status || "").toUpperCase();
+  const shouldAlert =
+    payload.testNtfy === true ||
+    status === "WASPADA" ||
+    status === "BAHAYA" ||
+    payload.buzzer === true;
+
+  if (!shouldAlert) return { sent: false, reason: "no_alert_condition" };
+
+  const title = status ? `SawahSiaga: ${status}` : "SawahSiaga Alert";
+  const pesan =
+    payload.pesan ||
+    `Status ${status || "PERINGATAN"} terdeteksi pada perangkat ${deviceId}.` +
+      (payload.freqHz ? ` Buzzer aktif (${payload.freqHz} Hz).` : "");
+
+  try {
+    const res = await fetch(`https://ntfy.sh/${encodeURIComponent(NTFY_TOPIC)}`, {
+      method: "POST",
+      headers: {
+        Title: title,
+        Priority: status === "BAHAYA" ? "urgent" : "high",
+        Tags: status === "BAHAYA" ? "rotating_light" : "warning",
+      },
+      body: pesan,
+    });
+    return { sent: res.ok, topic: NTFY_TOPIC, statusCode: res.status };
+  } catch (err) {
+    return { sent: false, reason: "ntfy_error", error: err.message };
+  }
+}
+
 function setCors(res) {
   res.setHeader("Access-Control-Allow-Origin", "*");
   res.setHeader("Access-Control-Allow-Methods", "GET,POST,OPTIONS");
@@ -99,6 +132,9 @@ module.exports = async function handler(req, res) {
     await kvSet(latestKey, record).catch(() => {});
     await kvSet(historyKey, store.history).catch(() => {});
 
+    // Kirim notifikasi ke ntfy.sh jika ada kondisi WASPADA / BAHAYA / testNtfy
+    const ntfyResult = await sendNtfyAlert(payload, deviceId);
+
     // Kembalikan juga perintah aktuator terbaru agar ESP32-S3 hemat request!
     const cmdKey = `sawahsiaga:${deviceId}:commands`;
     const pendingCmd = (await kvGet(cmdKey).catch(() => null)) || store.commands;
@@ -108,6 +144,7 @@ module.exports = async function handler(req, res) {
       deviceId,
       receivedAt: record.receivedAt,
       commands: pendingCmd,
+      ntfy: ntfyResult,
     });
   }
 
