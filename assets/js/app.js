@@ -197,22 +197,22 @@
   }
 
   function showAuth() {
+    document.body.classList.remove("is-auth-in");
     el("appRoot").style.display = "none";
     el("authScreen").style.display = "grid";
     el("btnLogout").style.display = "none";
     el("btnNotifBell").style.display = "none";
     el("btnHeaderProfile").style.display = "none";
-    el("btnMobileMenu").style.display = "none";
     switchAuthTab("login");
   }
 
   function showApp() {
+    document.body.classList.add("is-auth-in");
     el("authScreen").style.display = "none";
     el("appRoot").style.display = "grid";
     el("btnLogout").style.display = "inline-flex";
     el("btnNotifBell").style.display = "inline-flex";
     el("btnHeaderProfile").style.display = "inline-flex";
-    el("btnMobileMenu").style.display = "";
     applyRoleVisibility();
     fillSettingsForm();
     if (!state.activeView || state.activeView === "overview") state.activeView = "home";
