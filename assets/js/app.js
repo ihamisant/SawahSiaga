@@ -429,8 +429,8 @@
           t.sensors.water.levelCm > cfg.waterFloodCm
             ? { label: "Bahaya", pill: "danger", card: "st-danger", sub: "Air terlalu tinggi, cek pembuangan!" }
             : t.sensors.water.levelCm < cfg.waterDryCm
-            ? { label: "Waspada", pill: "warn", card: "st-warn", sub: "Air mulai surut, nyalakan pompa" }
-            : { label: "Aman", pill: "ok", card: "st-ok", sub: "Tinggi air sawah ideal" };
+            ? { label: "Waspada", pill: "warn", card: "st-warn", sub: "Air mulai surut, matikan pompa" }
+            : { label: "Aman", pill: "ok", card: "st-ok", sub: "Tinggi air ideal" };
         el("homeWaterCard").className = `kpi-mini ${wStatus.card}`;
         el("homeWaterVal").innerHTML = `${t.sensors.water.levelCm.toFixed(1)} <small>cm</small>`;
         el("homeWaterBadge").textContent = wStatus.label;
@@ -551,7 +551,7 @@
       renderLineChart(
         el("chartLahanWater"),
         hist,
-        [{ key: "waterLevelCm", label: "Status air sawah", color: "#38bdf8", unit: " cm" }],
+        [{ key: "waterLevelCm", label: "Status air irigasi", color: "#38bdf8", unit: " cm" }],
         {
           min: 0,
           max: Math.max(30, cfg.waterFloodCm + 5),
